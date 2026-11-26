@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3122a">
+<title>Monologue Trainer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f7f5f2,#121014);--card:light-dark(#fff,#1d1a20);--ink:light-dark(#18151a,#f2eef0);
+ --mute:light-dark(#6b6470,#a69fa9);--line:light-dark(#e6e1e4,#2e2a31);
+ --red:#b3122a;--red2:light-dark(#fbe7ea,#3a1219);--ok:light-dark(#137a4a,#4cc98b);--okbg:light-dark(#e4f5ec,#123222);--bad:light-dark(#b3122a,#ff7b8a)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.zh{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+header{background:var(--red);color:#fff;padding:12px 16px 0}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+.prog{font-size:13px;opacity:.9;white-space:nowrap}
+.bar{height:4px;background:rgba(255,255,255,.25);border-radius:2px;margin:10px 0 0;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;width:0;transition:width .3s}
+.tabs{display:flex;gap:4px;margin-top:10px}
+.tabs button{flex:1;background:none;border:0;color:#fff;opacity:.7;font:600 15px Inter,sans-serif;padding:10px 0;border-bottom:3px solid transparent;min-height:44px}
+.tabs button[aria-selected=true]{opacity:1;border-color:#fff}
+main{max-width:640px;margin:0 auto;padding:14px 14px 120px}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:4px 2px 8px}
+.sec b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px 18px;position:relative;min-height:190px}
+.card.done{border-color:var(--ok)}
+.hz{font-size:clamp(24px,7vw,32px);line-height:1.45;font-weight:500;margin:0 0 10px}
+.py{font-size:17px;color:var(--mute);margin:0 0 8px}
+.en{font-size:15px;color:var(--mute);font-style:italic;margin:0}
+.hidden{filter:blur(9px);user-select:none}
+.peek{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:14px;color:var(--mute);pointer-events:none}
+.card.recall .peek{display:flex}
+.hz span.m{color:var(--ok)}.hz span.x{color:var(--bad);text-decoration:underline wavy}
+.views{display:flex;gap:6px;margin:12px 0}
+.chip{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 6px;font:500 13px Inter,sans-serif;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.pad{border:0;border-radius:16px;padding:16px 10px;font:600 16px Inter,sans-serif;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.pad small{font-weight:400;font-size:12px;color:var(--mute)}
+.pad svg{width:24px;height:24px}
+.pad.model{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pad.model small{color:inherit;opacity:.7}
+.pad.rec{background:var(--red);color:#fff;border-color:var(--red)}.pad.rec small{color:#fff;opacity:.8}
+.pad.rec.on{animation:pulse 1s infinite}
+.pad:disabled{opacity:.4}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(179,18,42,.25)}}
+@media(prefers-reduced-motion:reduce){.pad.rec.on{animation:none;outline:3px solid #fff;outline-offset:-6px}}
+.row{display:flex;gap:10px;align-items:center;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px;font:500 15px Inter,sans-serif;min-height:44px}
+.btn.wide{flex:1}
+.btn.good{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.check{margin-top:12px;font-size:14px;color:var(--mute);min-height:20px}
+.check b{color:var(--ink)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;z-index:5}
+.nav .btn{flex:1;font-weight:600}
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+summary{padding:14px 16px;font-weight:600;cursor:pointer;min-height:44px}
+.list{padding:0 8px 10px}
+.list h3{font-size:13px;color:var(--mute);margin:12px 8px 4px;font-weight:600}
+.li{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:9px 8px;border-radius:10px;font-size:15px;align-items:flex-start}
+.li.cur{background:var(--red2)}
+.li .d{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:3px}
+.li .d.ok{background:var(--ok);border-color:var(--ok)}
+.li .r{flex:none;font-size:11px;color:var(--mute);margin-top:4px}
+.set{padding:4px 16px 16px;display:grid;gap:14px}
+label{font-size:14px;color:var(--mute);display:grid;gap:6px}
+select,input[type=range]{width:100%;font:16px Inter,sans-serif}
+select{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.toggle{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.toggle input{width:22px;height:22px}
+.warn{background:var(--red2);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:12px;display:none}
+.warn.show{display:block}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Monologue Trainer</h1><span class="prog" id="prog"></span></div>
+  <div class="bar"><i id="barI"></i></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-mono" aria-selected="true">Monologue</button>
+    <button role="tab" id="tab-qa" aria-selected="false">Q&amp;A answers</button>
+  </div>
+</header>
+<main>
+  <div class="warn" id="warn"></div>
+  <div class="sec"><b id="secT"></b><span id="secN"></span></div>
+  <div class="card" id="card">
+    <p class="hz zh" id="hz"></p>
+    <p class="py" id="py"></p>
+    <p class="en" id="en"></p>
+    <div class="peek">Say it from memory, then tap to reveal</div>
+  </div>
+  <div class="views" role="group" aria-label="Text view">
+    <button class="chip" data-v="all">Show all</button>
+    <button class="chip" data-v="hz">Characters</button>
+    <button class="chip" data-v="en">English only</button>
+    <button class="chip" data-v="none">Hide all</button>
+  </div>
+  <div class="pads">
+    <button class="pad model" id="bModel"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Model<small id="tModel">ideal sentence</small></button>
+    <button class="pad rec" id="bRec"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg><span id="recL">Record</span><small id="tRec">your attempt</small></button>
+    <button class="pad" id="bMine"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Mine<small id="tMine">no take yet</small></button>
+    <button class="pad" id="bBoth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Compare<small>model, then mine</small></button>
+  </div>
+  <div class="row">
+    <button class="btn wide" id="bCheck">Check pronunciation</button>
+    <button class="btn" id="bDone">Mark learned</button>
+  </div>
+  <div class="check" id="check"></div>
+
+  <details id="dList"><summary>All sentences</summary><div class="list" id="list"></div></details>
+  <details><summary>Settings</summary>
+    <div class="set">
+      <label>Model speed <span id="rateV"></span><input type="range" id="rate" min="0.5" max="1.2" step="0.05"></label>
+      <label>Chinese voice<select id="voice"></select></label>
+      <div class="toggle"><input type="checkbox" id="autoRec"><span>Start recording right after the model plays</span></div>
+      <div class="row"><button class="btn wide" id="bRun">Play whole section</button><button class="btn wide" id="bRunAll">Play from here to end</button></div>
+      <button class="btn" id="bReset">Reset learned marks</button>
+      <p class="en" style="font-style:normal;font-size:13px">Recordings stay on this phone only. "Check pronunciation" uses Chrome's speech recognition and needs internet; treat its score as a rough guide.</p>
+    </div>
+  </details>
+</main>
+<nav class="nav">
+  <button class="btn" id="bPrev">Previous</button>
+  <button class="btn" id="bNext">Next</button>
+</nav>
+<script src="data.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('mt:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mt:'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// flatten decks
+const flat={};
+for(const k in DECKS){flat[k]=[];DECKS[k].sections.forEach((sec,si)=>sec.s.forEach((x,j)=>flat[k].push({hz:x[0],py:x[1],en:x[2],si,j,n:sec.s.length,t:sec.t})))}
+
+let deck=store.get('deck','mono'),idx=store.get('idx:'+deck,0),view=store.get('view','all');
+let learned=store.get('learned',{}),rate=store.get('rate',0.8),voiceName=store.get('voice',''),autoRec=store.get('autoRec',false);
+let revealed=false,recState=null,curAudio=null,modelDur={},stopRun=false;
+const key=()=>deck+':'+idx, item=()=>flat[deck][idx];
+
+// IndexedDB for recordings
+let dbp=new Promise(res=>{try{const r=indexedDB.open('mt',1);r.onupgradeneeded=()=>r.result.createObjectStore('rec');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+const mem={};
+async function putRec(k,v){mem[k]=v;const db=await dbp;if(!db)return;try{db.transaction('rec','readwrite').objectStore('rec').put(v,k)}catch(e){}}
+async function getRec(k){if(mem[k])return mem[k];const db=await dbp;if(!db)return null;return new Promise(res=>{try{const q=db.transaction('rec').objectStore('rec').get(k);q.onsuccess=()=>{if(q.result)mem[k]=q.result;res(q.result||null)};q.onerror=()=>res(null)}catch(e){res(null)}})}
+
+// voices
+let voices=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)){warn('This browser has no text-to-speech. Use Chrome on Android.');return}
+  voices=speechSynthesis.getVoices().filter(v=>/^zh|cmn/i.test(v.lang));
+  voices.sort((a,b)=>(b.lang.includes('CN')-a.lang.includes('CN')));
+  $('voice').innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.name)}"${v.name===voiceName?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">System default (zh-CN)</option>';
+  if(speechSynthesis.getVoices().length&&!voices.length)warn('No Chinese voice found. On Android: Settings → System → Languages → Text-to-speech → Speech Services by Google → Install voice data → Chinese (Mandarin, China). Then reopen this app.');
+}
+function warn(t){$('warn').textContent=t;$('warn').classList.add('show')}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+
+function speak(text){
+  return new Promise(res=>{
+    if(!('speechSynthesis' in window))return res(0);
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN';u.rate=rate;
+    const v=voices.find(v=>v.name===voiceName)||voices[0];if(v)u.voice=v;
+    let t0=0;u.onstart=()=>t0=performance.now();
+    const done=()=>res(t0?(performance.now()-t0)/1000:0);
+    u.onend=done;u.onerror=done;
+    setTimeout(()=>speechSynthesis.speak(u),60);
+  })
+}
+function stopAll(){stopRun=true;try{speechSynthesis.cancel()}catch(e){};if(curAudio){curAudio.pause();curAudio=null}}
+
+async function playModel(){
+  stopAll();stopRun=false;
+  $('bModel').disabled=true;
+  const d=await speak(item().hz);
+  $('bModel').disabled=false;
+  if(d){modelDur[key()+':'+rate]=d;$('tModel').textContent=d.toFixed(1)+' s at '+rate+'×'}
+  if(autoRec&&!recState&&!stopRun)startRec();
+}
+function playBlob(blob){
+  return new Promise(res=>{
+    if(curAudio)curAudio.pause();
+    const url=URL.createObjectURL(blob);const a=new Audio(url);curAudio=a;
+    a.onended=a.onerror=()=>{URL.revokeObjectURL(url);res()};
+    a.play().catch(()=>res());
+  })
+}
+async function playMine(){const r=await getRec(key());if(!r)return;stopAll();await playBlob(r.blob)}
+async function playBoth(){
+  const r=await getRec(key());
+  stopAll();stopRun=false;
+  await speak(item().hz);
+  if(!r||stopRun)return;
+  await new Promise(s=>setTimeout(s,400));
+  if(!stopRun)await playBlob(r.blob);
+}
+
+// recording
+async function startRec(){
+  stopAll();
+  if(!navigator.mediaDevices||!window.MediaRecorder){warn('Recording needs Chrome over https. Open the app from its web address, not as a downloaded file.');return}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){warn('Microphone blocked. Tap the lock icon in the address bar → Permissions → Microphone → Allow.');return}
+  const chunks=[];const mr=new MediaRecorder(stream);
+  const k=key(),t0=performance.now();
+  mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  mr.onstop=async()=>{
+    stream.getTracks().forEach(t=>t.stop());
+    const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
+    await putRec(k,{blob,dur:(performance.now()-t0)/1000,at:Date.now()});
+    recState=null;renderRecUI();if(k===key())renderMine();renderList();
+  };
+  mr.start();recState={mr,k};renderRecUI();
+}
+function stopRec(){if(recState)recState.mr.stop()}
+function renderRecUI(){
+  const on=!!recState;$('bRec').classList.toggle('on',on);
+  $('recL').textContent=on?'Stop':'Record';$('tRec').textContent=on?'recording…':'your attempt';
+}
+async function renderMine(){
+  const r=await getRec(key());
+  $('bMine').disabled=!r;$('bBoth').disabled=false;
+  const md=modelDur[key()+':'+rate];
+  $('tMine').textContent=r?(r.dur.toFixed(1)+' s'+(md?(r.dur>md*1.35?' · slower than model':r.dur<md*0.75?' · faster than model':' · good pace'):'')):'no take yet';
+}
+
+// pronunciation check via speech recognition
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function hanOnly(s){return [...s].filter(c=>/\p{Script=Han}/u.test(c))}
+function check(){
+  if(!SR){$('check').textContent='Speech recognition is not available in this browser.';return}
+  stopAll();
+  const rec=new SR();rec.lang='zh-CN';rec.interimResults=false;rec.maxAlternatives=3;
+  $('check').innerHTML='<b>Listening…</b> say the sentence now.';$('bCheck').disabled=true;
+  rec.onresult=e=>{
+    const alts=[...e.results[0]].map(a=>a.transcript);
+    const target=hanOnly(item().hz);
+    let best=null;
+    for(const t of alts){const r=lcs(target,hanOnly(t));if(!best||r.n>best.n)best={...r,t}}
+    const pct=Math.round(best.n/target.length*100);
+    // mark target chars
+    let i=0;const marks=best.hit;
+    $('hz').innerHTML=[...item().hz].map(c=>/\p{Script=Han}/u.test(c)?`<span class="${marks[i++]?'m':'x'}">${esc(c)}</span>`:esc(c)).join('');
+    revealed=true;applyView();
+    $('check').innerHTML=`<b>${pct}% matched.</b> Heard: <span class="zh">${esc(best.t)}</span>. Red characters were missed or heard as something else.`;
+  };
+  rec.onerror=e=>{$('check').textContent=e.error==='not-allowed'?'Microphone blocked for speech recognition.':e.error==='network'?'Check needs an internet connection.':'Did not catch that. Try again.'};
+  rec.onend=()=>$('bCheck').disabled=false;
+  try{rec.start()}catch(e){$('bCheck').disabled=false}
+}
+function lcs(a,b){
+  const m=a.length,n=b.length,d=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)d[i][j]=a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+  const hit=new Array(m).fill(false);let i=0,j=0;
+  while(i<m&&j<n){if(a[i]===b[j]){hit[i]=true;i++;j++}else if(d[i+1][j]>=d[i][j+1])i++;else j++}
+  return {n:d[0][0],hit};
+}
+
+// rendering
+function applyView(){
+  const show=revealed||view==='all';
+  const c=$('card');c.classList.toggle('recall',!show&&view==='none');
+  $('hz').classList.toggle('hidden',!(show||view==='hz'));
+  $('py').classList.toggle('hidden',!show);
+  $('en').classList.toggle('hidden',!(show||view==='hz'||view==='en'));
+  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+}
+function render(){
+  idx=Math.max(0,Math.min(idx,flat[deck].length-1));store.set('idx:'+deck,idx);
+  const it=item();revealed=false;
+  $('secT').textContent=it.t;$('secN').textContent=deck==='mono'?`${it.j+1} / ${it.n}`:`${idx+1} / ${flat[deck].length}`;
+  $('hz').textContent=it.hz;$('py').textContent=it.py;$('en').textContent=it.en;
+  $('card').classList.toggle('done',!!learned[key()]);
+  $('bDone').textContent=learned[key()]?'Learned ✓':'Mark learned';$('bDone').classList.toggle('good',!!learned[key()]);
+  $('check').textContent='';$('tModel').textContent='ideal sentence';
+  $('bPrev').disabled=idx===0;$('bNext').disabled=idx===flat[deck].length-1;
+  ['mono','qa'].forEach(d=>$('tab-'+d).setAttribute('aria-selected',d===deck));
+  applyView();renderMine();renderProg();renderList();
+}
+function renderProg(){
+  const tot=flat[deck].length,done=flat[deck].filter((_,i)=>learned[deck+':'+i]).length;
+  $('prog').textContent=`${done} / ${tot} learned`;$('barI').style.width=(done/tot*100)+'%';
+}
+async function renderList(){
+  let html='',last=-1;
+  for(let i=0;i<flat[deck].length;i++){
+    const it=flat[deck][i];
+    if(it.si!==last){html+=`<h3>${esc(it.t)}</h3>`;last=it.si}
+    const has=await getRec(deck+':'+i);
+    html+=`<button class="li${i===idx?' cur':''}" data-i="${i}"><span class="d${learned[deck+':'+i]?' ok':''}"></span><span class="zh" style="flex:1">${esc(it.hz)}</span>${has?'<span class="r">rec</span>':''}</button>`;
+  }
+  $('list').innerHTML=html;
+}
+async function runFrom(start,endSection){
+  stopAll();await new Promise(s=>setTimeout(s,80));stopRun=false;
+  const si=flat[deck][start].si;
+  for(let i=start;i<flat[deck].length;i++){
+    if(stopRun)return;
+    if(endSection&&flat[deck][i].si!==si)return;
+    idx=i;render();await speak(item().hz);
+    await new Promise(s=>setTimeout(s,500));
+  }
+}
+
+// events
+$('bModel').onclick=playModel;
+$('bRec').onclick=()=>recState?stopRec():startRec();
+$('bMine').onclick=playMine;
+$('bBoth').onclick=playBoth;
+$('bCheck').onclick=check;
+$('bDone').onclick=()=>{if(learned[key()])delete learned[key()];else learned[key()]=1;store.set('learned',learned);render()};
+$('bPrev').onclick=()=>{stopAll();if(recState)stopRec();idx--;render();window.scrollTo(0,0)};
+$('bNext').onclick=()=>{stopAll();if(recState)stopRec();idx++;render();window.scrollTo(0,0)};
+$('card').onclick=()=>{revealed=!revealed;applyView()};
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{view=b.dataset.v;store.set('view',view);revealed=false;applyView()});
+['mono','qa'].forEach(d=>$('tab-'+d).onclick=()=>{stopAll();deck=d;store.set('deck',d);idx=store.get('idx:'+d,0);render()});
+$('list').onclick=e=>{const b=e.target.closest('.li');if(!b)return;stopAll();idx=+b.dataset.i;render();$('dList').open=false;window.scrollTo(0,0)};
+$('rate').value=rate;$('rateV').textContent=rate+'×';
+$('rate').oninput=e=>{rate=+e.target.value;store.set('rate',rate);$('rateV').textContent=rate+'×'};
+$('voice').onchange=e=>{voiceName=e.target.value;store.set('voice',voiceName)};
+$('autoRec').checked=autoRec;$('autoRec').onchange=e=>{autoRec=e.target.checked;store.set('autoRec',autoRec)};
+$('bRun').onclick=()=>{const s=flat[deck][idx].si;runFrom(flat[deck].findIndex(x=>x.si===s),true)};
+$('bRunAll').onclick=()=>runFrom(idx,false);
+$('bReset').onclick=()=>{if($('bReset').dataset.c){learned={};store.set('learned',learned);delete $('bReset').dataset.c;$('bReset').textContent='Reset learned marks';render()}else{$('bReset').dataset.c=1;$('bReset').textContent='Tap again to confirm'}};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&idx<flat[deck].length-1){idx++;render()}if(e.key==='ArrowLeft'&&idx>0){idx--;render()}});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+}
+</script>
+</body>
+</html>
